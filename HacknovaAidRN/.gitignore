@@ -1,0 +1,43 @@
+node_modules/
+.DS_Store
+Thumbs.db
+UserInterfaceState.xcuserstate
+.vscode/
+.env
+.env.local
+.env.production
+.env.development
+
+# Android/IntelliJ
+build/
+.idea
+.gradle
+local.properties
+*.iml
+*.hprof
+
+# iOS
+*.xcworkspace
+!default.xcworkspace
+xcuserdata/
+DerivedData/
+.xcode/
+*.ipa
+
+# Buck
+buck-out/
+\.buckd/
+*.keystore
+!debug.keystore
+
+# Bundle artifacts
+*.jsbundle
+
+# CocoaPods
+/ios/Pods/
+
+# Expo
+.expo/
+
+# Metro
+.metro-health-check*
