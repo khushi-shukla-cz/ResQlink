@@ -1,0 +1,452 @@
+import 'package:provider/provider.dart';
+import '../../theme/theme_mode_notifier.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:sizer/sizer.dart';
+import 'package:geolocator/geolocator.dart';
+
+import '../../core/app_export.dart';
+import '../../core/services/disaster_alerts_service.dart';
+import '../../core/services/location_service.dart';
+import '../../core/services/notification_service.dart';
+import './widgets/alert_banner_widget.dart';
+import './widgets/location_greeting_widget.dart';
+import './widgets/quick_action_card_widget.dart';
+import './widgets/recent_alerts_widget.dart';
+import '../../routes/app_routes.dart';
+import '../../widgets/common_bottom_app_bar.dart';
+
+class HomeDashboardScreen extends StatefulWidget {
+  const HomeDashboardScreen({Key? key}) : super(key: key);
+
+  @override
+  State<HomeDashboardScreen> createState() => _HomeDashboardScreenState();
+}
+
+class _HomeDashboardScreenState extends State<HomeDashboardScreen>
+    with TickerProviderStateMixin {
+  final GlobalKey<RefreshIndicatorState> _refreshIndicatorKey =
+      GlobalKey<RefreshIndicatorState>();
+  int _selectedBottomNavIndex = 0; // Home is at index 0
+
+  // Real-time data services
+  final DisasterAlertsService _alertsService = DisasterAlertsService();
+  List<Map<String, dynamic>> _recentAlerts = [];
+  bool _isLoadingAlerts = false;
+  Position? _currentPosition;
+  String _currentLocationName = "Getting location...";
+
+  // Real-time notifications
+  late Stream<Map<String, dynamic>> _notificationStream;
+  Map<String, dynamic>? _currentNotification;
+
+  @override
+  void initState() {
+    super.initState();
+    _setupShakeDetection();
+    _initializeLocation();
+    _setupNotificationStream();
+  }
+
+  void _setupNotificationStream() {
+    _notificationStream = NotificationService.startNotificationStream();
+    _notificationStream.listen((notification) {
+      if (mounted) {
+        setState(() {
+          _currentNotification = notification;
+        });
+
+        // Only update the top notification banner, no bottom popup
+      }
+    });
+  }
+
+  Future<void> _initializeLocation() async {
+    try {
+      // Request location permission
+      await LocationService.requestLocationPermission();
+
+      // Get current location
+      _currentPosition = await LocationService.getCurrentPosition();
+
+      if (_currentPosition != null) {
+        _currentLocationName = await LocationService.getLocationName(
+          _currentPosition!.latitude,
+          _currentPosition!.longitude,
+        );
+
+        if (mounted) {
+          setState(() {});
+        }
+
+        // Load real-time alerts
+        await _loadRealTimeAlerts();
+      } else {
+        if (mounted) {
+          setState(() {
+            _currentLocationName = "Location unavailable";
+          });
+        }
+        // Load alerts without location
+        await _loadRealTimeAlerts();
+      }
+    } catch (e) {
+      print('Error initializing location: $e');
+      if (mounted) {
+        setState(() {
+          _currentLocationName = "Location error";
+        });
+      }
+      await _loadRealTimeAlerts();
+    }
+  }
+
+  Future<void> _loadRealTimeAlerts() async {
+    if (mounted) {
+      setState(() => _isLoadingAlerts = true);
+    }
+
+    try {
+      final alerts = await _alertsService.fetchDisasterAlerts(
+        latitude: _currentPosition?.latitude,
+        longitude: _currentPosition?.longitude,
+        radiusKm: 50,
+      );
+
+      if (mounted) {
+        setState(() {
+          _recentAlerts = alerts.take(5).toList(); // Show only recent 5 alerts
+        });
+      }
+    } catch (e) {
+      print('Error loading alerts: $e');
+      // Keep existing mock data as fallback
+      if (mounted) {
+        setState(() {
+          _recentAlerts = _getFallbackAlerts();
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingAlerts = false);
+      }
+    }
+  }
+
+  List<Map<String, dynamic>> _getFallbackAlerts() {
+    return [
+      {
+        "id": 1,
+        "type": "flood",
+        "title": "Flash Flood Warning",
+        "description":
+            "Heavy rainfall expected in the next 2 hours. Avoid low-lying areas and stay indoors if possible. Emergency services are on standby.",
+        "severity": "critical",
+        "affectedArea": "Downtown Mumbai, Maharashtra",
+        "timestamp": DateTime.now()
+            .subtract(const Duration(minutes: 15))
+            .toIso8601String(),
+        "isRead": false,
+        "isPinned": false,
+        "status": "active",
+        "source": "Emergency Services",
+      },
+      {
+        "id": 2,
+        "type": "cyclone",
+        "title": "Cyclone Alert",
+        "description":
+            "Tropical cyclone approaching coastal areas. Wind speeds up to 120 km/h expected. Secure loose objects and stay away from windows.",
+        "severity": "high",
+        "affectedArea": "Coastal Gujarat",
+        "timestamp":
+            DateTime.now().subtract(const Duration(hours: 2)).toIso8601String(),
+        "isRead": false,
+        "isPinned": false,
+        "status": "active",
+        "source": "Weather Department",
+      }
+    ];
+  }
+
+  void _setupShakeDetection() {
+    // Simulate shake detection for emergency SOS
+    // In a real app, this would use accelerometer data
+  }
+
+  Future<void> _handleRefresh() async {
+    if (mounted) {
+      // Removed _isRefreshing
+    }
+
+    // Refresh location and alerts
+    await _initializeLocation();
+
+    if (mounted) {
+      // Removed _isRefreshing
+    }
+
+    // Refresh completed silently - no bottom popup needed
+  }
+
+  void _handleQuickAction(String action) {
+    HapticFeedback.lightImpact();
+
+    switch (action) {
+      case 'prediction':
+        Navigator.pushNamed(context, '/disaster-alerts-screen');
+        break;
+      case 'preparedness':
+        Navigator.pushNamed(context, '/emergency-response-screen');
+        break;
+      case 'response':
+        Navigator.pushNamed(context, '/emergency-response-screen');
+        break;
+      case 'incident':
+        Navigator.pushNamed(context, '/interactive-map-screen');
+        break;
+    }
+  }
+
+  void _onBottomNavTap(int index) {
+    if (mounted) {
+      setState(() => _selectedBottomNavIndex = index);
+    }
+
+    switch (index) {
+      case 0:
+        // Already on Home - do nothing
+        break;
+      case 1:
+        // Map tab
+        Navigator.pushNamed(context, AppRoutes.interactiveMap);
+        break;
+      case 2:
+        // People tab
+        Navigator.pushNamed(context, AppRoutes.peopleMap);
+        break;
+      case 3:
+        // Settings tab (using disaster preparedness for now)
+        Navigator.pushNamed(context, AppRoutes.disasterPreparedness);
+        break;
+    }
+  }
+
+  List<Map<String, dynamic>> _getContextualActions(String cardType) {
+    switch (cardType) {
+      case 'prediction':
+        return [
+          {
+            'title': 'Weather Forecast',
+            'icon': 'wb_sunny',
+            'onTap': () => _handleQuickAction('prediction'),
+          },
+          {
+            'title': 'Disaster Alerts',
+            'icon': 'warning',
+            'onTap': () => _handleQuickAction('prediction'),
+          },
+        ];
+      case 'preparedness':
+        return [
+          {
+            'title': 'Emergency Kit',
+            'icon': 'medical_services',
+            'onTap': () => _handleQuickAction('preparedness'),
+          },
+          {
+            'title': 'Evacuation Routes',
+            'icon': 'directions',
+            'onTap': () => _handleQuickAction('preparedness'),
+          },
+        ];
+      case 'response':
+        return [
+          {
+            'title': 'Emergency Contacts',
+            'icon': 'contact_phone',
+            'onTap': () => _handleQuickAction('response'),
+          },
+          {
+            'title': 'First Aid Guide',
+            'icon': 'healing',
+            'onTap': () => _handleQuickAction('response'),
+          },
+        ];
+      case 'incident':
+        return [
+          {
+            'title': 'Report Emergency',
+            'icon': 'warning',
+            'onTap': () => _handleQuickAction('incident'),
+          },
+          {
+            'title': 'View Map',
+            'icon': 'map',
+            'onTap': () => _handleQuickAction('incident'),
+          },
+        ];
+      default:
+        return [];
+    }
+  }
+
+  @override
+  void dispose() {
+    NotificationService.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'dark_mode_toggle',
+        onPressed: () {
+          Provider.of<ThemeModeNotifier>(context, listen: false).toggleTheme();
+        },
+        child: Icon(
+          Theme.of(context).brightness == Brightness.dark
+              ? Icons.dark_mode
+              : Icons.light_mode,
+        ),
+        tooltip: 'Toggle Dark Mode',
+      ),
+
+      body: SafeArea(
+        child: RefreshIndicator(
+          key: _refreshIndicatorKey,
+          onRefresh: _handleRefresh,
+          color: AppTheme.lightTheme.colorScheme.primary,
+          child: CustomScrollView(
+            slivers: [
+              // Real-time Alert Banner
+              if (_currentNotification != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(2.w),
+                    child: AlertBannerWidget(
+                      alertType:
+                          _currentNotification!['severity'] ?? 'moderate',
+                      alertMessage:
+                          '${_currentNotification!['icon'] ?? '⚠️'} ${_currentNotification!['title'] ?? 'Alert'}: ${_currentNotification!['message'] ?? 'Check disaster alerts for more information.'}',
+                      onDismiss: () => setState(() {
+                        _currentNotification = null;
+                        // Removed _hasActiveAlert
+                      }),
+                    ),
+                  ),
+                ),
+
+              // Location Greeting
+              SliverToBoxAdapter(
+                child: LocationGreetingWidget(
+                  location: _currentLocationName,
+                  weatherStatus: 'Rainy',
+                  temperature: '28°C',
+                ),
+              ),
+
+              // Quick Action Cards
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Quick Actions',
+                        style:
+                            AppTheme.lightTheme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(height: 0.5.h),
+                      GridView.count(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 2.w,
+                        mainAxisSpacing: 0.5.h,
+                        childAspectRatio: 1.5,
+                        children: [
+                          QuickActionCardWidget(
+                            title: 'Prediction',
+                            iconName: 'trending_up',
+                            statusText: _isLoadingAlerts
+                                ? 'Loading alerts...'
+                                : '${_recentAlerts.length} active alerts',
+                            activityCount: _recentAlerts.length,
+                            onTap: () => _handleQuickAction('prediction'),
+                            contextualActions:
+                                _getContextualActions('prediction'),
+                          ),
+                          QuickActionCardWidget(
+                            title: 'Preparedness',
+                            iconName: 'checklist',
+                            statusText: 'Emergency kit ready',
+                            activityCount: 0,
+                            onTap: () => _handleQuickAction('preparedness'),
+                            contextualActions:
+                                _getContextualActions('preparedness'),
+                          ),
+                          QuickActionCardWidget(
+                            title: 'Response',
+                            iconName: 'emergency',
+                            statusText: 'Services available',
+                            activityCount: 1,
+                            onTap: () => _handleQuickAction('response'),
+                            contextualActions:
+                                _getContextualActions('response'),
+                          ),
+                          QuickActionCardWidget(
+                            title: 'Incident Reporting',
+                            iconName: 'report_problem',
+                            statusText: 'Report emergencies',
+                            activityCount: 0,
+                            onTap: () => _handleQuickAction('incident'),
+                            contextualActions:
+                                _getContextualActions('incident'),
+                          ),
+                          QuickActionCardWidget(
+                            title: 'People Nearby',
+                            iconName: 'people',
+                            statusText: 'Share & view locations',
+                            activityCount: 0,
+                            onTap: () {
+                              Navigator.of(context)
+                                  .pushNamed(AppRoutes.peopleMap);
+                            },
+                            contextualActions: const [],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Recent Alerts Section
+              SliverToBoxAdapter(
+                child: RecentAlertsWidget(alerts: _recentAlerts),
+              ),
+
+              // Bottom padding
+              SliverToBoxAdapter(
+                child: SizedBox(height: 1.h),
+              ),
+            ],
+          ),
+        ),
+      ),
+
+      // Bottom Navigation Bar
+      bottomNavigationBar: CommonBottomAppBar(
+        currentIndex: _selectedBottomNavIndex,
+        onTap: _onBottomNavTap,
+      ),
+    );
+  }
+}
