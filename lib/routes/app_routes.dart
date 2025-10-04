@@ -11,6 +11,7 @@ import '../presentation/ocr_summarizer_clean.dart';
 import '../presentation/bluetooth_classic_messenger_screen.dart';
 import '../presentation/speech_qna_screen/speech_qna_screen.dart';
 import '../presentation/disaster_preparedness_screen/disaster_preparedness_screen.dart';
+import '../presentation/people_map_screen.dart';
 
 class AppRoutes {
   // TODO: Add your routes here
@@ -21,12 +22,14 @@ class AppRoutes {
   static const String emergencyResponse = '/emergency-response-screen';
   static const String incidentReporting = '/incident-reporting-screen';
   static const String homeDashboard = '/home-dashboard-screen';
-  static const String comprehensiveDashboard = '/comprehensive-dashboard-screen';
+  static const String comprehensiveDashboard =
+      '/comprehensive-dashboard-screen';
   static const String ocr = '/ocr-screen';
   static const String ocrSummarizerClean = '/ocr-summarizer-clean';
   static const String bluetoothSOS = '/bluetooth-sos-screen';
   static const String speechQna = '/speech-qna-screen';
   static const String disasterPreparedness = '/disaster-preparedness';
+  static const String peopleMap = '/people-map';
 
   static Map<String, WidgetBuilder> routes = {
     initial: (context) => const SplashScreen(),
@@ -35,7 +38,8 @@ class AppRoutes {
     interactiveMap: (context) => const InteractiveMapScreen(),
     emergencyResponse: (context) => const EmergencyResponseScreen(),
     incidentReporting: (context) {
-      final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+      final args =
+          ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
       return IncidentReportingScreen(
         initialLocation: args?['location'] as String?,
         initialLatitude: args?['latitude'] as double?,
@@ -49,6 +53,7 @@ class AppRoutes {
     bluetoothSOS: (context) => const BluetoothClassicMessengerScreen(),
     speechQna: (context) => const SpeechQnaScreen(),
     disasterPreparedness: (context) => const DisasterPreparednessScreen(),
+    peopleMap: (context) => const PeopleMapScreen(),
     // TODO: Add your other routes here
   };
 }

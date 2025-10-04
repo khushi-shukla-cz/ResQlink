@@ -24,7 +24,7 @@ dependencies:
   fluttertoast: ^8.2.4
   fl_chart: ^0.65.0
   flutter_slidable: ^4.0.1
-  flutter_map: ^8.1.1
+  flutter_map: ^8.2.2
   latlong2: ^0.9.1
   flutter_map_cancellable_tile_provider: ^3.0.2
   geolocator: ^13.0.4

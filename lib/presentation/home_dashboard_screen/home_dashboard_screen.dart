@@ -1,3 +1,5 @@
+import 'package:provider/provider.dart';
+import '../../theme/theme_mode_notifier.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
@@ -11,6 +13,7 @@ import './widgets/alert_banner_widget.dart';
 import './widgets/location_greeting_widget.dart';
 import './widgets/quick_action_card_widget.dart';
 import './widgets/recent_alerts_widget.dart';
+import '../../routes/app_routes.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
   const HomeDashboardScreen({Key? key}) : super(key: key);
@@ -23,8 +26,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     with TickerProviderStateMixin {
   final GlobalKey<RefreshIndicatorState> _refreshIndicatorKey =
       GlobalKey<RefreshIndicatorState>();
-  bool _isRefreshing = false;
-  bool _hasActiveAlert = false;
   int _selectedBottomNavIndex = 2; // Home is at index 2 (center of 5 tabs)
 
   // Real-time data services
@@ -33,7 +34,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   bool _isLoadingAlerts = false;
   Position? _currentPosition;
   String _currentLocationName = "Getting location...";
-  
+
   // Real-time notifications
   late Stream<Map<String, dynamic>> _notificationStream;
   Map<String, dynamic>? _currentNotification;
@@ -45,16 +46,15 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     _initializeLocation();
     _setupNotificationStream();
   }
-  
+
   void _setupNotificationStream() {
     _notificationStream = NotificationService.startNotificationStream();
     _notificationStream.listen((notification) {
       if (mounted) {
         setState(() {
           _currentNotification = notification;
-          _hasActiveAlert = true;
         });
-        
+
         // Only update the top notification banner, no bottom popup
       }
     });
@@ -64,20 +64,20 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     try {
       // Request location permission
       await LocationService.requestLocationPermission();
-      
+
       // Get current location
       _currentPosition = await LocationService.getCurrentPosition();
-      
+
       if (_currentPosition != null) {
         _currentLocationName = await LocationService.getLocationName(
           _currentPosition!.latitude,
           _currentPosition!.longitude,
         );
-        
+
         if (mounted) {
           setState(() {});
         }
-        
+
         // Load real-time alerts
         await _loadRealTimeAlerts();
       } else {
@@ -104,19 +104,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     if (mounted) {
       setState(() => _isLoadingAlerts = true);
     }
-    
+
     try {
       final alerts = await _alertsService.fetchDisasterAlerts(
         latitude: _currentPosition?.latitude,
         longitude: _currentPosition?.longitude,
         radiusKm: 50,
       );
-      
+
       if (mounted) {
         setState(() {
           _recentAlerts = alerts.take(5).toList(); // Show only recent 5 alerts
-          _hasActiveAlert = alerts.any((alert) => 
-            alert['severity'] == 'critical' || alert['severity'] == 'high');
         });
       }
     } catch (e) {
@@ -125,7 +123,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       if (mounted) {
         setState(() {
           _recentAlerts = _getFallbackAlerts();
-          _hasActiveAlert = true;
         });
       }
     } finally {
@@ -155,7 +152,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       },
       {
         "id": 2,
-        "type": "cyclone", 
+        "type": "cyclone",
         "title": "Cyclone Alert",
         "description":
             "Tropical cyclone approaching coastal areas. Wind speeds up to 120 km/h expected. Secure loose objects and stay away from windows.",
@@ -178,16 +175,16 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
   Future<void> _handleRefresh() async {
     if (mounted) {
-      setState(() => _isRefreshing = true);
+      // Removed _isRefreshing
     }
 
     // Refresh location and alerts
     await _initializeLocation();
 
     if (mounted) {
-      setState(() => _isRefreshing = false);
+      // Removed _isRefreshing
     }
-    
+
     // Refresh completed silently - no bottom popup needed
   }
 
@@ -306,7 +303,19 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.lightTheme.scaffoldBackgroundColor,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'dark_mode_toggle',
+        onPressed: () {
+          Provider.of<ThemeModeNotifier>(context, listen: false).toggleTheme();
+        },
+        child: Icon(
+          Theme.of(context).brightness == Brightness.dark
+              ? Icons.dark_mode
+              : Icons.light_mode,
+        ),
+        tooltip: 'Toggle Dark Mode',
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           key: _refreshIndicatorKey,
@@ -320,11 +329,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                   child: Padding(
                     padding: EdgeInsets.all(2.w),
                     child: AlertBannerWidget(
-                      alertType: _currentNotification!['severity'] ?? 'moderate',
-                      alertMessage: '${_currentNotification!['icon'] ?? '⚠️'} ${_currentNotification!['title'] ?? 'Alert'}: ${_currentNotification!['message'] ?? 'Check disaster alerts for more information.'}',
+                      alertType:
+                          _currentNotification!['severity'] ?? 'moderate',
+                      alertMessage:
+                          '${_currentNotification!['icon'] ?? '⚠️'} ${_currentNotification!['title'] ?? 'Alert'}: ${_currentNotification!['message'] ?? 'Check disaster alerts for more information.'}',
                       onDismiss: () => setState(() {
                         _currentNotification = null;
-                        _hasActiveAlert = false;
+                        // Removed _hasActiveAlert
                       }),
                     ),
                   ),
@@ -342,7 +353,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
               // Quick Action Cards
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -365,9 +377,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                           QuickActionCardWidget(
                             title: 'Prediction',
                             iconName: 'trending_up',
-                            statusText: _isLoadingAlerts 
-                              ? 'Loading alerts...' 
-                              : '${_recentAlerts.length} active alerts',
+                            statusText: _isLoadingAlerts
+                                ? 'Loading alerts...'
+                                : '${_recentAlerts.length} active alerts',
                             activityCount: _recentAlerts.length,
                             onTap: () => _handleQuickAction('prediction'),
                             contextualActions:
@@ -399,6 +411,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                             onTap: () => _handleQuickAction('incident'),
                             contextualActions:
                                 _getContextualActions('incident'),
+                          ),
+                          QuickActionCardWidget(
+                            title: 'People Nearby',
+                            iconName: 'people',
+                            statusText: 'Share & view locations',
+                            activityCount: 0,
+                            onTap: () {
+                              Navigator.of(context)
+                                  .pushNamed(AppRoutes.peopleMap);
+                            },
+                            contextualActions: const [],
                           ),
                         ],
                       ),

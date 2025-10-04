@@ -330,7 +330,7 @@ class _SplashScreenState extends State<SplashScreen>
 
         // App name
         Text(
-          "HackNova Aid",
+          "ResQlink",
           style: AppTheme.lightTheme.textTheme.headlineLarge?.copyWith(
             color: AppTheme.onPrimaryLight,
             fontSize: 24.sp,

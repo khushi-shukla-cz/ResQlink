@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
+import 'package:provider/provider.dart';
+import 'theme/theme_mode_notifier.dart';
 
 import 'core/app_export.dart';
 import 'widgets/custom_error_widget.dart';
@@ -16,7 +18,7 @@ void main() async {
     // Initialize CommunityPinStore
     CommunityPinStore.initialize();
     print('✅ Database initialized successfully');
-    
+
     // Initialize Bluetooth service (includes database initialization)
     await DisasterBluetoothService().initialize();
     print('✅ Bluetooth service initialized');
@@ -51,7 +53,12 @@ void main() async {
   Future.wait([
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])
   ]).then((value) {
-    runApp(MyApp());
+    runApp(
+      ChangeNotifierProvider(
+        create: (_) => ThemeModeNotifier(),
+        child: const MyApp(),
+      ),
+    );
   });
 }
 
@@ -68,14 +75,15 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
-    
+
     // Start background alert service after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (_alertServiceStarted) return;
       _alertServiceStarted = true;
-      
+
       try {
-        await Future.delayed(Duration(seconds: 2)); // Small delay to let app settle
+        await Future.delayed(
+            Duration(seconds: 2)); // Small delay to let app settle
         await AlertBackgroundService.startBackgroundMonitoring();
         print('✅ Alert background service started (post-frame)');
       } catch (e) {
@@ -87,11 +95,12 @@ class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return Sizer(builder: (context, orientation, screenType) {
+      final themeNotifier = Provider.of<ThemeModeNotifier>(context);
       return MaterialApp(
         title: 'hacknova_aid',
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
-        themeMode: ThemeMode.light,
+        themeMode: themeNotifier.themeMode,
         // 🚨 CRITICAL: NEVER REMOVE OR MODIFY
         builder: (context, child) {
           return MediaQuery(

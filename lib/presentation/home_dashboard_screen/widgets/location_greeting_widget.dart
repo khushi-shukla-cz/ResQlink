@@ -28,6 +28,7 @@ class LocationGreetingWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
@@ -36,9 +37,9 @@ class LocationGreetingWidget extends StatelessWidget {
         children: [
           Text(
             _getGreeting(),
-            style: AppTheme.lightTheme.textTheme.headlineSmall?.copyWith(
+            style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppTheme.lightTheme.colorScheme.onSurface,
+              color: theme.colorScheme.onSurface,
             ),
           ),
           SizedBox(height: 1.h),
@@ -46,15 +47,15 @@ class LocationGreetingWidget extends StatelessWidget {
             children: [
               CustomIconWidget(
                 iconName: 'location_on',
-                color: AppTheme.lightTheme.colorScheme.primary,
+                color: theme.colorScheme.primary,
                 size: 5.w,
               ),
               SizedBox(width: 2.w),
               Expanded(
                 child: Text(
                   location,
-                  style: AppTheme.lightTheme.textTheme.bodyLarge?.copyWith(
-                    color: AppTheme.lightTheme.colorScheme.onSurface,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: theme.colorScheme.onSurface,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -63,14 +64,14 @@ class LocationGreetingWidget extends StatelessWidget {
               SizedBox(width: 3.w),
               CustomIconWidget(
                 iconName: 'wb_sunny',
-                color: AppTheme.lightTheme.colorScheme.secondary,
+                color: theme.colorScheme.secondary,
                 size: 5.w,
               ),
               SizedBox(width: 1.w),
               Text(
                 '$temperature • $weatherStatus',
-                style: AppTheme.lightTheme.textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.lightTheme.colorScheme.onSurface,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
             ],
